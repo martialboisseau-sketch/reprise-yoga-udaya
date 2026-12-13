@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reprise Yoga · Udaya</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="container topbar-inner">
+      <a href="#programme" class="brand" id="brand-home">Reprise Yoga</a>
+
+      <nav class="segmented-nav" aria-label="Navigation principale">
+        <button type="button" class="seg-btn is-active" data-view="programme" aria-pressed="true">Programme</button>
+        <button type="button" class="seg-btn" data-view="aujourdhui" aria-pressed="false">Séance du jour</button>
+        <button type="button" class="seg-btn" data-view="historique" aria-pressed="false">Historique</button>
+      </nav>
+
+      <div class="header-progress" id="header-progress" aria-live="polite">
+        <span id="header-progress-text">0 / 24 séances</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container workspace">
+    <!-- VUE 1 : PROGRAMME -->
+    <section id="view-programme" class="view-section is-active" aria-labelledby="heading-programme">
+      <div class="page-head">
+        <h1 id="heading-programme">Programme de reprise sur 8 semaines</h1>
+        <p class="page-subtitle">Deux séances courtes en semaine et une séance longue le week-end, du niveau 1 vers le niveau 3 sur Udaya.</p>
+      </div>
+
+      <div class="progress-panel" aria-label="Progression globale">
+        <div class="progress-meta">
+          <span id="prog-summary-label">Progression socle : 0 sur 24 séances validées</span>
+          <span id="prog-summary-pct" class="tabular">0 %</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" id="prog-track">
+          <div class="progress-fill" id="prog-fill"></div>
+        </div>
+      </div>
+
+      <div class="week-selector-wrap">
+        <div class="week-tabs" id="week-tabs" role="tablist" aria-label="Semaines du programme"></div>
+      </div>
+
+      <article class="week-panel" id="week-panel" aria-live="polite">
+        <div class="week-header">
+          <div>
+            <h2 id="week-title">Semaine 1</h2>
+            <p class="week-meta" id="week-meta"></p>
+          </div>
+          <p class="week-count tabular" id="week-count"></p>
+        </div>
+
+        <p class="week-tip" id="week-tip"></p>
+
+        <ul class="session-list" id="session-list"></ul>
+      </article>
+
+      <section class="guidance-section" aria-labelledby="heading-guidance">
+        <h2 id="heading-guidance">Repères pour une reprise sereine</h2>
+        <ul class="plain-list">
+          <li><strong>Matériel conseillé :</strong> un tapis et deux briques de yoga, utiles pour Brick and Mat et 20/20 : Block Party.</li>
+          <li><strong>Poignets et épaules :</strong> sur les trois premières semaines, pose les genoux au sol sur les chaturangas dès que le gainage faiblit.</li>
+          <li><strong>Semaine chargée :</strong> ne cherche pas à rattraper une séance manquée en doublant le lendemain. Décale simplement ou remplace par un format plus court dans Séance du jour.</li>
+        </ul>
+      </section>
+
+      <section class="next-programs-section" aria-labelledby="heading-next">
+        <h2 id="heading-next">Et après la semaine 8</h2>
+        <p class="section-intro">Trois programmes complets du catalogue Udaya pour prolonger la progression.</p>
+        <ul class="program-list" id="next-programs-list"></ul>
+      </section>
+    </section>
+
+    <!-- VUE 2 : SÉANCE DU JOUR / ALTERNATIVES -->
+    <section id="view-aujourdhui" class="view-section" aria-labelledby="heading-today" hidden>
+      <div class="page-head">
+        <h1 id="heading-today">Adapter la séance à ton énergie et à ton temps</h1>
+        <p class="page-subtitle">Choisis ton état de forme et le créneau disponible pour obtenir les séances vérifiées d’Udaya les plus adaptées.</p>
+      </div>
+
+      <div class="replace-banner" id="replace-banner" hidden>
+        <p id="replace-banner-text"></p>
+        <button type="button" class="text-action" id="cancel-replace-btn">Annuler le remplacement</button>
+      </div>
+
+      <div class="filters-grid">
+        <div class="filter-group">
+          <span class="filter-label" id="label-energy">État de forme</span>
+          <div class="segmented-control" role="group" aria-labelledby="label-energy" id="energy-control">
+            <button type="button" class="seg-option" data-energy="tired" aria-pressed="false">Fatigué / récupération</button>
+            <button type="button" class="seg-option is-active" data-energy="normal" aria-pressed="true">Normal</button>
+            <button type="button" class="seg-option" data-energy="strong" aria-pressed="false">En pleine forme</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label" id="label-duration">Temps disponible</span>
+          <div class="segmented-control" role="group" aria-labelledby="label-duration" id="duration-control">
+            <button type="button" class="seg-option" data-duration="express" aria-pressed="false">10 à 15 min</button>
+            <button type="button" class="seg-option is-active" data-duration="short" aria-pressed="true">20 à 30 min</button>
+            <button type="button" class="seg-option" data-duration="long" aria-pressed="false">45 à 60 min</button>
+          </div>
+        </div>
+
+        <div class="filter-group filter-group-select">
+          <label class="filter-label" for="focus-select">Priorité de la séance</label>
+          <select id="focus-select" class="select-input">
+            <option value="all">Tous les styles</option>
+            <option value="core">Gainage et core</option>
+            <option value="strength">Renforcement et power</option>
+            <option value="mobility">Mobilité et dos</option>
+            <option value="recovery">Détente et sommeil</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="results-bar">
+        <p id="results-count" class="results-count"></p>
+        <p id="results-note" class="results-note"></p>
+      </div>
+
+      <ul class="session-list" id="recommendations-list"></ul>
+    </section>
+
+    <!-- VUE 3 : HISTORIQUE -->
+    <section id="view-historique" class="view-section" aria-labelledby="heading-history" hidden>
+      <div class="page-head">
+        <h1 id="heading-history">Historique et suivi personnel</h1>
+        <p class="page-subtitle">Vue d’ensemble de tes séances cochées dans le programme ou ajoutées depuis l’onglet Séance du jour.</p>
+      </div>
+
+      <div class="stats-strip" id="stats-strip">
+        <div class="stat-item">
+          <span class="stat-value tabular" id="stat-total-sessions">0</span>
+          <span class="stat-label">Séances effectuées</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value tabular" id="stat-total-minutes">0 min</span>
+          <span class="stat-label">Temps cumulé sur le tapis</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value tabular" id="stat-weeks-done">0 / 8</span>
+          <span class="stat-label">Semaines socles complétées</span>
+        </div>
+      </div>
+
+      <div class="history-actions-bar">
+        <h2>Journal des séances</h2>
+        <div class="backup-controls">
+          <button type="button" class="btn-secondary" id="export-btn">Exporter JSON</button>
+          <label class="btn-secondary file-label" for="import-input">Importer JSON</label>
+          <input type="file" id="import-input" accept="application/json" hidden />
+          <button type="button" class="text-action danger-text" id="reset-btn">Réinitialiser</button>
+        </div>
+      </div>
+
+      <div id="history-empty" class="empty-state" hidden>
+        <p>Aucune séance enregistrée pour l’instant. Coche une première séance dans le programme ou lance une séance du jour.</p>
+      </div>
+
+      <ul class="history-list" id="history-list"></ul>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

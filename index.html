@@ -60,6 +60,10 @@
         <p class="week-tip" id="week-tip"></p>
 
         <ul class="session-list" id="session-list"></ul>
+
+        <div class="week-panel-footer">
+          <button type="button" class="btn-secondary" id="add-extra-week-btn">Ajouter une séance supplémentaire</button>
+        </div>
       </article>
 
       <section class="guidance-section" aria-labelledby="heading-guidance">
@@ -119,6 +123,21 @@
             <option value="recovery">Détente et sommeil</option>
           </select>
         </div>
+
+        <div class="filter-group filter-group-select" id="week-target-group">
+          <label class="filter-label" for="week-target-select">Associer à une semaine</label>
+          <select id="week-target-select" class="select-input">
+            <option value="1">Semaine 1</option>
+            <option value="2">Semaine 2</option>
+            <option value="3">Semaine 3</option>
+            <option value="4">Semaine 4</option>
+            <option value="5">Semaine 5</option>
+            <option value="6">Semaine 6</option>
+            <option value="7">Semaine 7</option>
+            <option value="8">Semaine 8</option>
+            <option value="none">Hors semaine (séance libre)</option>
+          </select>
+        </div>
       </div>
 
       <div class="results-bar">
@@ -142,6 +161,10 @@
           <span class="stat-label">Séances effectuées</span>
         </div>
         <div class="stat-item">
+          <span class="stat-value tabular" id="stat-extra-sessions">0</span>
+          <span class="stat-label">Séances supplémentaires</span>
+        </div>
+        <div class="stat-item">
           <span class="stat-value tabular" id="stat-total-minutes">0 min</span>
           <span class="stat-label">Temps cumulé sur le tapis</span>
         </div>
@@ -154,6 +177,7 @@
       <div class="history-actions-bar">
         <h2>Journal des séances</h2>
         <div class="backup-controls">
+          <button type="button" class="btn-secondary" id="history-add-extra-btn">Ajouter une séance</button>
           <button type="button" class="btn-secondary" id="export-btn">Exporter JSON</button>
           <label class="btn-secondary file-label" for="import-input">Importer JSON</label>
           <input type="file" id="import-input" accept="application/json" hidden />

@@ -17,6 +17,8 @@
   let state = loadState();
   let currentView = 'programme';
   let replaceTarget = null; // { week, slotKey, label } ou null
+  let addExtraWeek = null; // 1..8 ou null
+  let selectedTargetWeek = String(state.activeWeek || 1);
   let todayFilters = {
     energy: 'normal',
     duration: 'short',
@@ -44,6 +46,7 @@
   const weekCountEl = document.getElementById('week-count');
   const weekTipEl = document.getElementById('week-tip');
   const sessionListEl = document.getElementById('session-list');
+  const addExtraWeekBtn = document.getElementById('add-extra-week-btn');
   const nextProgramsListEl = document.getElementById('next-programs-list');
 
   const replaceBannerEl = document.getElementById('replace-banner');
@@ -52,15 +55,19 @@
   const energyBtns = document.querySelectorAll('#energy-control .seg-option');
   const durationBtns = document.querySelectorAll('#duration-control .seg-option');
   const focusSelect = document.getElementById('focus-select');
+  const weekTargetGroup = document.getElementById('week-target-group');
+  const weekTargetSelect = document.getElementById('week-target-select');
   const resultsCountEl = document.getElementById('results-count');
   const resultsNoteEl = document.getElementById('results-note');
   const recommendationsListEl = document.getElementById('recommendations-list');
 
   const statTotalSessionsEl = document.getElementById('stat-total-sessions');
+  const statExtraSessionsEl = document.getElementById('stat-extra-sessions');
   const statTotalMinutesEl = document.getElementById('stat-total-minutes');
   const statWeeksDoneEl = document.getElementById('stat-weeks-done');
   const historyEmptyEl = document.getElementById('history-empty');
   const historyListEl = document.getElementById('history-list');
+  const historyAddExtraBtn = document.getElementById('history-add-extra-btn');
   const exportBtn = document.getElementById('export-btn');
   const importInput = document.getElementById('import-input');
   const resetBtn = document.getElementById('reset-btn');
@@ -75,6 +82,19 @@
     };
   }
 
+  function normalizeFreeLogs(logs) {
+    if (!Array.isArray(logs)) return [];
+    return logs
+      .filter((entry) => entry && typeof entry === 'object' && typeof entry.classId === 'string')
+      .map((entry) => ({
+        id: typeof entry.id === 'string' ? entry.id : `extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        date: typeof entry.date === 'string' ? entry.date : new Date().toISOString(),
+        classId: entry.classId,
+        week: typeof entry.week === 'number' && entry.week >= 1 && entry.week <= 8 ? entry.week : null,
+        completed: entry.completed !== false
+      }));
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -87,7 +107,7 @@
       const merged = {
         completedSlots: parsed.completedSlots && typeof parsed.completedSlots === 'object' ? parsed.completedSlots : {},
         replacedSlots: parsed.replacedSlots && typeof parsed.replacedSlots === 'object' ? parsed.replacedSlots : {},
-        freeLogs: Array.isArray(parsed.freeLogs) ? parsed.freeLogs : [],
+        freeLogs: normalizeFreeLogs(parsed.freeLogs),
         activeWeek: typeof parsed.activeWeek === 'number' && parsed.activeWeek >= 1 && parsed.activeWeek <= 8
           ? parsed.activeWeek
           : null
@@ -143,6 +163,20 @@
     return { totalCore, doneCore, weeksDone };
   }
 
+  function getExtraStats() {
+    const doneLogs = state.freeLogs.filter((log) => log.completed !== false);
+    return {
+      doneExtraTotal: doneLogs.length,
+      getDoneExtraForWeek: (weekNum) => doneLogs.filter((log) => log.week === weekNum).length
+    };
+  }
+
+  function parseTargetWeek(value) {
+    if (value === 'none' || value === '' || value === null || value === undefined) return null;
+    const num = Number(value);
+    return Number.isInteger(num) && num >= 1 && num <= 8 ? num : null;
+  }
+
   function showToast(message) {
     if (!toastEl) return;
     toastEl.textContent = message;
@@ -169,6 +203,10 @@
   function switchView(viewName) {
     if (!viewSections[viewName]) return;
     currentView = viewName;
+    if (viewName !== 'aujourdhui') {
+      replaceTarget = null;
+      addExtraWeek = null;
+    }
 
     navButtons.forEach((btn) => {
       const active = btn.dataset.view === viewName;
@@ -189,7 +227,9 @@
 
   function renderHeaderProgress() {
     const { totalCore, doneCore } = getCoreStats();
-    headerProgressText.textContent = `${doneCore} / ${totalCore} séances`;
+    const { doneExtraTotal } = getExtraStats();
+    const extraSuffix = doneExtraTotal > 0 ? ` (+${doneExtraTotal} supp.)` : '';
+    headerProgressText.textContent = `${doneCore} / ${totalCore} séances${extraSuffix}`;
   }
 
   function createCheckSvg() {
@@ -207,13 +247,80 @@
     return svg;
   }
 
+  function createProgrammeSessionRow({ cls, slotLabel, isChecked, note, onToggle, actions }) {
+    const li = document.createElement('li');
+    li.className = 'session-item';
+    if (isChecked) li.classList.add('is-completed');
+
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'check-btn';
+    if (isChecked) checkBtn.classList.add('is-checked');
+    checkBtn.setAttribute('aria-label', isChecked ? `Décocher ${cls.title}` : `Cocher ${cls.title}`);
+    checkBtn.setAttribute('aria-pressed', isChecked ? 'true' : 'false');
+    checkBtn.appendChild(createCheckSvg());
+    checkBtn.addEventListener('click', onToggle);
+
+    const body = document.createElement('div');
+    body.className = 'session-body';
+
+    const slotLine = document.createElement('p');
+    slotLine.className = 'session-slot-line';
+    slotLine.textContent = slotLabel;
+
+    const title = document.createElement('h3');
+    title.className = 'session-title';
+    title.textContent = cls.title;
+
+    const meta = document.createElement('p');
+    meta.className = 'session-meta';
+    meta.textContent = `${cls.duration} min · ${LEVEL_LABELS[cls.level] || `Level ${cls.level}`} · ${cls.style} · ${cls.teacher}`;
+
+    const desc = document.createElement('p');
+    desc.className = 'session-desc';
+    desc.textContent = cls.description;
+
+    body.appendChild(slotLine);
+    body.appendChild(title);
+    body.appendChild(meta);
+    body.appendChild(desc);
+
+    if (note) {
+      const noteEl = document.createElement('p');
+      noteEl.className = 'session-note';
+      noteEl.textContent = note;
+      body.appendChild(noteEl);
+    }
+
+    const actionsEl = document.createElement('div');
+    actionsEl.className = 'session-actions';
+    actions.forEach((node) => actionsEl.appendChild(node));
+
+    li.appendChild(checkBtn);
+    li.appendChild(body);
+    li.appendChild(actionsEl);
+    return li;
+  }
+
+  function createOpenUdayaLink(url) {
+    const openLink = document.createElement('a');
+    openLink.href = url;
+    openLink.target = '_blank';
+    openLink.rel = 'noopener noreferrer';
+    openLink.className = 'btn-primary';
+    openLink.textContent = 'Ouvrir sur Udaya';
+    return openLink;
+  }
+
   function renderProgramme() {
     renderHeaderProgress();
 
     const { totalCore, doneCore } = getCoreStats();
+    const { doneExtraTotal, getDoneExtraForWeek } = getExtraStats();
     const pct = totalCore > 0 ? Math.round((doneCore / totalCore) * 100) : 0;
 
-    progSummaryLabel.textContent = `Progression socle : ${doneCore} sur ${totalCore} séances validées`;
+    const extraSummarySuffix = doneExtraTotal > 0 ? ` · +${doneExtraTotal} supp.` : '';
+    progSummaryLabel.textContent = `Progression socle : ${doneCore} sur ${totalCore} séances validées${extraSummarySuffix}`;
     progSummaryPct.textContent = `${pct} %`;
     progTrack.setAttribute('aria-valuenow', String(doneCore));
     progFill.style.width = `${pct}%`;
@@ -254,10 +361,11 @@
     const weekObj = WEEKS.find((w) => w.week === state.activeWeek) || WEEKS[0];
     const coreSlots = weekObj.slots.filter((s) => !s.optional);
     const doneInWeek = coreSlots.filter((s) => Boolean(state.completedSlots[s.key])).length;
+    const extraDoneInWeek = getDoneExtraForWeek(weekObj.week);
 
     weekTitleEl.textContent = `Semaine ${weekObj.week}`;
     weekMetaEl.textContent = `${weekObj.phase} · ${weekObj.levelLabel}`;
-    weekCountEl.textContent = `${doneInWeek} / ${coreSlots.length} séances socles`;
+    weekCountEl.textContent = `${doneInWeek} / ${coreSlots.length} séances socles${extraDoneInWeek > 0 ? ` · +${extraDoneInWeek} supp.` : ''}`;
     weekTipEl.textContent = weekObj.tip;
 
     sessionListEl.innerHTML = '';
@@ -267,69 +375,14 @@
 
       const isChecked = Boolean(state.completedSlots[slot.key]);
       const isReplaced = Boolean(state.replacedSlots[slot.key]);
-
-      const li = document.createElement('li');
-      li.className = 'session-item';
-      if (isChecked) li.classList.add('is-completed');
-
-      const checkBtn = document.createElement('button');
-      checkBtn.type = 'button';
-      checkBtn.className = 'check-btn';
-      if (isChecked) checkBtn.classList.add('is-checked');
-      checkBtn.setAttribute('aria-label', isChecked ? `Décocher ${cls.title}` : `Cocher ${cls.title}`);
-      checkBtn.setAttribute('aria-pressed', isChecked ? 'true' : 'false');
-      checkBtn.appendChild(createCheckSvg());
-      checkBtn.addEventListener('click', () => toggleSlotCompletion(slot, cls));
-
-      const body = document.createElement('div');
-      body.className = 'session-body';
-
-      const slotLine = document.createElement('p');
-      slotLine.className = 'session-slot-line';
-      slotLine.textContent = isReplaced ? `${slot.label} (remplacée)` : slot.label;
-
-      const title = document.createElement('h3');
-      title.className = 'session-title';
-      title.textContent = cls.title;
-
-      const meta = document.createElement('p');
-      meta.className = 'session-meta';
-      meta.textContent = `${cls.duration} min · ${LEVEL_LABELS[cls.level] || `Level ${cls.level}`} · ${cls.style} · ${cls.teacher}`;
-
-      const desc = document.createElement('p');
-      desc.className = 'session-desc';
-      desc.textContent = cls.description;
-
-      body.appendChild(slotLine);
-      body.appendChild(title);
-      body.appendChild(meta);
-      body.appendChild(desc);
-
-      if (slot.note && !isReplaced) {
-        const note = document.createElement('p');
-        note.className = 'session-note';
-        note.textContent = slot.note;
-        body.appendChild(note);
-      }
-
-      const actions = document.createElement('div');
-      actions.className = 'session-actions';
-
-      const openLink = document.createElement('a');
-      openLink.href = cls.url;
-      openLink.target = '_blank';
-      openLink.rel = 'noopener noreferrer';
-      openLink.className = 'btn-primary';
-      openLink.textContent = 'Ouvrir sur Udaya';
+      const actions = [createOpenUdayaLink(cls.url)];
 
       const altBtn = document.createElement('button');
       altBtn.type = 'button';
       altBtn.className = 'text-action';
       altBtn.textContent = 'Alternative';
       altBtn.addEventListener('click', () => startReplaceSlot(weekObj.week, slot, cls));
-
-      actions.appendChild(openLink);
-      actions.appendChild(altBtn);
+      actions.push(altBtn);
 
       if (isReplaced) {
         const restoreBtn = document.createElement('button');
@@ -345,15 +398,48 @@
           renderProgramme();
           showToast('Séance d’origine rétablie.');
         });
-        actions.appendChild(restoreBtn);
+        actions.push(restoreBtn);
       }
 
-      li.appendChild(checkBtn);
-      li.appendChild(body);
-      li.appendChild(actions);
-      sessionListEl.appendChild(li);
+      sessionListEl.appendChild(createProgrammeSessionRow({
+        cls,
+        slotLabel: isReplaced ? `${slot.label} (remplacée)` : slot.label,
+        isChecked,
+        note: slot.note && !isReplaced ? slot.note : '',
+        onToggle: () => toggleSlotCompletion(slot, cls),
+        actions
+      }));
     });
 
+    // Séances supplémentaires rattachées à la semaine
+    const extraLogsForWeek = state.freeLogs.filter((log) => log.week === weekObj.week);
+    extraLogsForWeek.forEach((log) => {
+      const cls = CLASS_MAP.get(log.classId);
+      if (!cls) return;
+
+      const isChecked = log.completed !== false;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'text-action danger-text';
+      removeBtn.textContent = 'Retirer';
+      removeBtn.addEventListener('click', () => {
+        state.freeLogs = state.freeLogs.filter((item) => item.id !== log.id);
+        saveState();
+        renderProgramme();
+        showToast('Séance supplémentaire retirée.');
+      });
+
+      sessionListEl.appendChild(createProgrammeSessionRow({
+        cls,
+        slotLabel: 'Séance supplémentaire',
+        isChecked,
+        note: '',
+        onToggle: () => toggleExtraLogCompletion(log, cls),
+        actions: [createOpenUdayaLink(cls.url), removeBtn]
+      }));
+    });
+
+    addExtraWeekBtn.textContent = `Ajouter une séance supplémentaire à la semaine ${weekObj.week}`;
     renderNextPrograms();
   }
 
@@ -407,7 +493,19 @@
     }
   }
 
+  function toggleExtraLogCompletion(log, cls) {
+    const nextCompleted = log.completed === false;
+    log.completed = nextCompleted;
+    if (nextCompleted) {
+      log.date = new Date().toISOString();
+    }
+    saveState();
+    renderProgramme();
+    showToast(nextCompleted ? `Séance validée : ${cls.title}` : `Séance décochée : ${cls.title}`);
+  }
+
   function startReplaceSlot(weekNumber, slot, currentClass) {
+    addExtraWeek = null;
     replaceTarget = {
       week: weekNumber,
       slotKey: slot.key,
@@ -420,6 +518,41 @@
     }
     syncFilterControls();
     switchView('aujourdhui');
+  }
+
+  function startAddExtraForWeek(weekNumber) {
+    replaceTarget = null;
+    addExtraWeek = weekNumber;
+    selectedTargetWeek = String(weekNumber || state.activeWeek || 1);
+    syncFilterControls();
+    switchView('aujourdhui');
+  }
+
+  function addExtraSession(classId, weekVal, returnToProgramme) {
+    const cls = CLASS_MAP.get(classId);
+    if (!cls) return;
+
+    state.freeLogs.push({
+      id: `extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      date: new Date().toISOString(),
+      classId,
+      week: weekVal,
+      completed: true
+    });
+
+    if (returnToProgramme && typeof weekVal === 'number') {
+      replaceTarget = null;
+      addExtraWeek = null;
+      state.activeWeek = weekVal;
+      saveState();
+      switchView('programme');
+      showToast(`Séance supplémentaire ajoutée à la semaine ${weekVal}.`);
+    } else {
+      saveState();
+      renderToday();
+      renderHeaderProgress();
+      showToast(weekVal ? `Séance enregistrée en Semaine ${weekVal} : ${cls.title}` : `Séance libre enregistrée : ${cls.title}`);
+    }
   }
 
   function syncFilterControls() {
@@ -436,6 +569,7 @@
     });
 
     focusSelect.value = todayFilters.focus;
+    weekTargetSelect.value = selectedTargetWeek;
   }
 
   function getTargetLevelForWeek(weekNum) {
@@ -450,7 +584,7 @@
       if (entry && entry.classId) ids.add(entry.classId);
     });
     state.freeLogs.slice(-8).forEach((entry) => {
-      if (entry && entry.classId) ids.add(entry.classId);
+      if (entry && entry.completed !== false && entry.classId) ids.add(entry.classId);
     });
     return ids;
   }
@@ -509,11 +643,23 @@
   function renderToday() {
     syncFilterControls();
 
+    const targetWeekVal = parseTargetWeek(selectedTargetWeek);
+
     if (replaceTarget) {
       replaceBannerEl.hidden = false;
       replaceBannerTextEl.textContent = `Mode remplacement pour Semaine ${replaceTarget.week}, ${replaceTarget.label} (actuellement : ${replaceTarget.originalTitle}).`;
+      cancelReplaceBtn.textContent = 'Annuler le remplacement';
+      weekTargetGroup.hidden = true;
+    } else if (addExtraWeek !== null) {
+      replaceBannerEl.hidden = false;
+      replaceBannerTextEl.textContent = targetWeekVal
+        ? `Ajout d’une séance supplémentaire pour la Semaine ${targetWeekVal}.`
+        : 'Ajout d’une séance supplémentaire hors semaine.';
+      cancelReplaceBtn.textContent = 'Retour au programme';
+      weekTargetGroup.hidden = false;
     } else {
       replaceBannerEl.hidden = true;
+      weekTargetGroup.hidden = false;
     }
 
     const { matches, note } = getRecommendedClasses();
@@ -552,16 +698,20 @@
       body.appendChild(meta);
       body.appendChild(desc);
 
+      const alreadyLogged = !replaceTarget && addExtraWeek === null && state.freeLogs.some(
+        (log) => log.completed !== false && log.classId === cls.id && log.week === targetWeekVal
+      );
+
+      if (alreadyLogged) {
+        const statusEl = document.createElement('p');
+        statusEl.className = 'logged-status';
+        statusEl.textContent = targetWeekVal ? `Enregistrée en Semaine ${targetWeekVal}` : 'Enregistrée aujourd’hui';
+        body.appendChild(statusEl);
+      }
+
       const actions = document.createElement('div');
       actions.className = 'session-actions';
-
-      const openLink = document.createElement('a');
-      openLink.href = cls.url;
-      openLink.target = '_blank';
-      openLink.rel = 'noopener noreferrer';
-      openLink.className = 'btn-primary';
-      openLink.textContent = 'Ouvrir sur Udaya';
-      actions.appendChild(openLink);
+      actions.appendChild(createOpenUdayaLink(cls.url));
 
       if (replaceTarget) {
         const replaceBtn = document.createElement('button');
@@ -581,20 +731,31 @@
           showToast(`Séance remplacée par ${cls.title}`);
         });
         actions.appendChild(replaceBtn);
+
+        const addExtraAlsoBtn = document.createElement('button');
+        addExtraAlsoBtn.type = 'button';
+        addExtraAlsoBtn.className = 'text-action';
+        addExtraAlsoBtn.textContent = `Ajouter en plus (S${replaceTarget.week})`;
+        addExtraAlsoBtn.addEventListener('click', () => {
+          addExtraSession(cls.id, replaceTarget.week, true);
+        });
+        actions.appendChild(addExtraAlsoBtn);
+      } else if (addExtraWeek !== null) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn-secondary';
+        addBtn.textContent = targetWeekVal ? `Ajouter à la Semaine ${targetWeekVal}` : 'Ajouter en séance libre';
+        addBtn.addEventListener('click', () => {
+          addExtraSession(cls.id, targetWeekVal, Boolean(targetWeekVal));
+        });
+        actions.appendChild(addBtn);
       } else {
         const logBtn = document.createElement('button');
         logBtn.type = 'button';
         logBtn.className = 'text-action';
-        logBtn.textContent = 'Marquer faite aujourd’hui';
+        logBtn.textContent = targetWeekVal ? `Enregistrer en Semaine ${targetWeekVal}` : 'Enregistrer en séance libre';
         logBtn.addEventListener('click', () => {
-          state.freeLogs.push({
-            id: `free-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            date: new Date().toISOString(),
-            classId: cls.id
-          });
-          saveState();
-          renderHeaderProgress();
-          showToast(`Ajoutée à l’historique : ${cls.title}`);
+          addExtraSession(cls.id, targetWeekVal, false);
         });
         actions.appendChild(logBtn);
       }
@@ -626,15 +787,16 @@
       });
     });
 
-    // Séances libres
+    // Séances supplémentaires / libres validées
     state.freeLogs.forEach((log) => {
+      if (log.completed === false) return;
       const cls = CLASS_MAP.get(log.classId);
       if (!cls) return;
       entries.push({
         type: 'free',
         id: log.id,
         date: log.date,
-        context: 'Séance libre / adaptation du jour',
+        context: log.week ? `Semaine ${log.week}, Séance supplémentaire` : 'Séance supplémentaire',
         cls
       });
     });
@@ -649,8 +811,10 @@
     const entries = buildHistoryEntries();
     const totalMinutes = entries.reduce((sum, item) => sum + (item.cls.duration || 0), 0);
     const { weeksDone } = getCoreStats();
+    const { doneExtraTotal } = getExtraStats();
 
     statTotalSessionsEl.textContent = String(entries.length);
+    statExtraSessionsEl.textContent = String(doneExtraTotal);
     statTotalMinutesEl.textContent = `${totalMinutes} min`;
     statWeeksDoneEl.textContent = `${weeksDone} / 8`;
 
@@ -709,7 +873,12 @@
 
   // Ecouteurs d'événements
   navButtons.forEach((btn) => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.view === 'aujourdhui' && currentView !== 'aujourdhui' && !replaceTarget && addExtraWeek === null) {
+        selectedTargetWeek = String(state.activeWeek || 1);
+      }
+      switchView(btn.dataset.view);
+    });
   });
 
   brandHome.addEventListener('click', (e) => {
@@ -717,8 +886,17 @@
     switchView('programme');
   });
 
+  addExtraWeekBtn.addEventListener('click', () => {
+    startAddExtraForWeek(state.activeWeek || 1);
+  });
+
+  historyAddExtraBtn.addEventListener('click', () => {
+    startAddExtraForWeek(state.activeWeek || 1);
+  });
+
   cancelReplaceBtn.addEventListener('click', () => {
     replaceTarget = null;
+    addExtraWeek = null;
     switchView('programme');
   });
 
@@ -738,6 +916,11 @@
 
   focusSelect.addEventListener('change', () => {
     todayFilters.focus = focusSelect.value;
+    renderToday();
+  });
+
+  weekTargetSelect.addEventListener('change', () => {
+    selectedTargetWeek = weekTargetSelect.value;
     renderToday();
   });
 
@@ -768,11 +951,12 @@
         state = {
           completedSlots: parsed.completedSlots || {},
           replacedSlots: parsed.replacedSlots && typeof parsed.replacedSlots === 'object' ? parsed.replacedSlots : {},
-          freeLogs: Array.isArray(parsed.freeLogs) ? parsed.freeLogs : [],
+          freeLogs: normalizeFreeLogs(parsed.freeLogs),
           activeWeek: typeof parsed.activeWeek === 'number' && parsed.activeWeek >= 1 && parsed.activeWeek <= 8
             ? parsed.activeWeek
             : detectFirstIncompleteWeek(parsed)
         };
+        selectedTargetWeek = String(state.activeWeek || 1);
         saveState();
         renderHistory();
         showToast('Sauvegarde importée avec succès.');
@@ -790,6 +974,7 @@
     if (!ok) return;
     state = getDefaultState();
     state.activeWeek = 1;
+    selectedTargetWeek = '1';
     saveState();
     renderHistory();
     showToast('Suivi réinitialisé.');

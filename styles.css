@@ -409,10 +409,22 @@ body {
   max-width: 65ch;
 }
 
-.session-note {
+.session-note,
+.logged-status {
   margin: 6px 0 0 0;
   font-size: var(--text-sm);
   color: var(--accent);
+}
+
+.logged-status {
+  font-weight: 600;
+}
+
+.week-panel-footer {
+  padding: 16px 0 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-start;
 }
 
 .session-actions {
@@ -591,8 +603,11 @@ body {
 }
 
 .filter-group-select {
-  grid-column: 1 / -1;
-  max-width: 320px;
+  min-width: 0;
+}
+
+.filter-group-select[hidden] {
+  display: none;
 }
 
 .filter-label {
@@ -684,7 +699,7 @@ body {
 /* Vue 3 : Historique */
 .stats-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);

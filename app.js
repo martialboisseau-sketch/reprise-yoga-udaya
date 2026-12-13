@@ -5,13 +5,18 @@
   const CLASSES = window.UDAYA_CLASSES || [];
   const WEEKS = window.PROGRAM_WEEKS || [];
   const NEXT_PROGRAMS = window.NEXT_PROGRAMS || [];
+  const MED_CLASSES = window.MEDITATION_CLASSES || [];
+  const MED_WEEKS = window.MEDITATION_WEEKS || [];
+  const NEXT_MED_PROGRAMS = window.NEXT_MEDITATION_PROGRAMS || [];
 
   const CLASS_MAP = new Map(CLASSES.map((c) => [c.id, c]));
+  const MED_CLASS_MAP = new Map(MED_CLASSES.map((c) => [c.id, c]));
 
   const LEVEL_LABELS = {
     1: 'Level 1 (Beginner)',
     2: 'Level 2 (Moderate)',
-    3: 'Level 3 (Intermediate)'
+    3: 'Level 3 (Intermediate)',
+    4: 'Level 4 (Advanced)'
   };
 
   let state = loadState();
@@ -19,6 +24,7 @@
   let replaceTarget = null; // { week, slotKey, label } ou null
   let addExtraWeek = null; // 1..8 ou null
   let selectedTargetWeek = String(state.activeWeek || 1);
+  let historyFilter = 'all';
   let todayFilters = {
     energy: 'normal',
     duration: 'short',
@@ -31,6 +37,7 @@
   const brandHome = document.getElementById('brand-home');
   const viewSections = {
     programme: document.getElementById('view-programme'),
+    meditation: document.getElementById('view-meditation'),
     aujourdhui: document.getElementById('view-aujourdhui'),
     historique: document.getElementById('view-historique')
   };
@@ -48,6 +55,22 @@
   const sessionListEl = document.getElementById('session-list');
   const addExtraWeekBtn = document.getElementById('add-extra-week-btn');
   const nextProgramsListEl = document.getElementById('next-programs-list');
+
+  const medSummaryLabel = document.getElementById('med-summary-label');
+  const medSummaryPct = document.getElementById('med-summary-pct');
+  const medTrack = document.getElementById('med-track');
+  const medFill = document.getElementById('med-fill');
+  const medWeekTabsEl = document.getElementById('med-week-tabs');
+  const medWeekTitleEl = document.getElementById('med-week-title');
+  const medWeekMetaEl = document.getElementById('med-week-meta');
+  const medWeekCountEl = document.getElementById('med-week-count');
+  const medWeekTipEl = document.getElementById('med-week-tip');
+  const medSessionListEl = document.getElementById('med-session-list');
+  const medExtraSelect = document.getElementById('med-extra-select');
+  const medAddExtraBtn = document.getElementById('med-add-extra-btn');
+  const nextMedProgramsListEl = document.getElementById('next-med-programs-list');
+
+  const historyFilterBtns = document.querySelectorAll('#history-filter-control .seg-option');
 
   const replaceBannerEl = document.getElementById('replace-banner');
   const replaceBannerTextEl = document.getElementById('replace-banner-text');
@@ -78,11 +101,14 @@
       completedSlots: {},
       replacedSlots: {},
       freeLogs: [],
-      activeWeek: null
+      activeWeek: null,
+      medCompletedSlots: {},
+      medExtraLogs: [],
+      activeMedWeek: null
     };
   }
 
-  function normalizeFreeLogs(logs) {
+  function normalizeFreeLogs(logs, maxWeek = 8) {
     if (!Array.isArray(logs)) return [];
     return logs
       .filter((entry) => entry && typeof entry === 'object' && typeof entry.classId === 'string')
@@ -90,7 +116,7 @@
         id: typeof entry.id === 'string' ? entry.id : `extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         date: typeof entry.date === 'string' ? entry.date : new Date().toISOString(),
         classId: entry.classId,
-        week: typeof entry.week === 'number' && entry.week >= 1 && entry.week <= 8 ? entry.week : null,
+        week: typeof entry.week === 'number' && entry.week >= 1 && entry.week <= maxWeek ? entry.week : null,
         completed: entry.completed !== false
       }));
   }
@@ -101,24 +127,34 @@
       if (!raw) {
         const fresh = getDefaultState();
         fresh.activeWeek = detectFirstIncompleteWeek(fresh);
+        fresh.activeMedWeek = detectFirstIncompleteMedWeek(fresh);
         return fresh;
       }
       const parsed = JSON.parse(raw);
       const merged = {
         completedSlots: parsed.completedSlots && typeof parsed.completedSlots === 'object' ? parsed.completedSlots : {},
         replacedSlots: parsed.replacedSlots && typeof parsed.replacedSlots === 'object' ? parsed.replacedSlots : {},
-        freeLogs: normalizeFreeLogs(parsed.freeLogs),
+        freeLogs: normalizeFreeLogs(parsed.freeLogs, 8),
         activeWeek: typeof parsed.activeWeek === 'number' && parsed.activeWeek >= 1 && parsed.activeWeek <= 8
           ? parsed.activeWeek
+          : null,
+        medCompletedSlots: parsed.medCompletedSlots && typeof parsed.medCompletedSlots === 'object' ? parsed.medCompletedSlots : {},
+        medExtraLogs: normalizeFreeLogs(parsed.medExtraLogs, 4),
+        activeMedWeek: typeof parsed.activeMedWeek === 'number' && parsed.activeMedWeek >= 1 && parsed.activeMedWeek <= 4
+          ? parsed.activeMedWeek
           : null
       };
       if (merged.activeWeek === null) {
         merged.activeWeek = detectFirstIncompleteWeek(merged);
       }
+      if (merged.activeMedWeek === null) {
+        merged.activeMedWeek = detectFirstIncompleteMedWeek(merged);
+      }
       return merged;
     } catch (err) {
       const fallback = getDefaultState();
       fallback.activeWeek = 1;
+      fallback.activeMedWeek = 1;
       return fallback;
     }
   }
@@ -138,6 +174,14 @@
       if (!allDone) return weekObj.week;
     }
     return 8;
+  }
+
+  function detectFirstIncompleteMedWeek(targetState) {
+    for (const weekObj of MED_WEEKS) {
+      const allDone = weekObj.slots.every((s) => Boolean(targetState.medCompletedSlots[s.key]));
+      if (!allDone) return weekObj.week;
+    }
+    return 4;
   }
 
   function getEffectiveClassForSlot(slot) {
@@ -168,6 +212,31 @@
     return {
       doneExtraTotal: doneLogs.length,
       getDoneExtraForWeek: (weekNum) => doneLogs.filter((log) => log.week === weekNum).length
+    };
+  }
+
+  function getMedCoreStats() {
+    let totalMed = 0;
+    let doneMed = 0;
+    let medWeeksDone = 0;
+
+    for (const weekObj of MED_WEEKS) {
+      totalMed += weekObj.slots.length;
+      const completedInWeek = weekObj.slots.filter((s) => Boolean(state.medCompletedSlots[s.key])).length;
+      doneMed += completedInWeek;
+      if (completedInWeek === weekObj.slots.length && weekObj.slots.length > 0) {
+        medWeeksDone += 1;
+      }
+    }
+
+    return { totalMed, doneMed, medWeeksDone };
+  }
+
+  function getMedExtraStats() {
+    const doneLogs = state.medExtraLogs.filter((log) => log.completed !== false);
+    return {
+      doneMedExtraTotal: doneLogs.length,
+      getDoneMedExtraForWeek: (weekNum) => doneLogs.filter((log) => log.week === weekNum).length
     };
   }
 
@@ -221,15 +290,23 @@
     });
 
     if (viewName === 'programme') renderProgramme();
+    if (viewName === 'meditation') renderMeditation();
     if (viewName === 'aujourdhui') renderToday();
     if (viewName === 'historique') renderHistory();
   }
 
   function renderHeaderProgress() {
+    if (currentView === 'meditation') {
+      const { totalMed, doneMed } = getMedCoreStats();
+      const { doneMedExtraTotal } = getMedExtraStats();
+      const extraSuffix = doneMedExtraTotal > 0 ? ` (+${doneMedExtraTotal} supp.)` : '';
+      headerProgressText.textContent = `${doneMed} / ${totalMed} médit.${extraSuffix}`;
+      return;
+    }
     const { totalCore, doneCore } = getCoreStats();
     const { doneExtraTotal } = getExtraStats();
     const extraSuffix = doneExtraTotal > 0 ? ` (+${doneExtraTotal} supp.)` : '';
-    headerProgressText.textContent = `${doneCore} / ${totalCore} séances${extraSuffix}`;
+    headerProgressText.textContent = `${doneCore} / ${totalCore} yoga${extraSuffix}`;
   }
 
   function createCheckSvg() {
@@ -440,12 +517,12 @@
     });
 
     addExtraWeekBtn.textContent = `Ajouter une séance supplémentaire à la semaine ${weekObj.week}`;
-    renderNextPrograms();
+    renderProgramList(nextProgramsListEl, NEXT_PROGRAMS);
   }
 
-  function renderNextPrograms() {
-    nextProgramsListEl.innerHTML = '';
-    NEXT_PROGRAMS.forEach((prog) => {
+  function renderProgramList(containerEl, programs) {
+    containerEl.innerHTML = '';
+    programs.forEach((prog) => {
       const li = document.createElement('li');
       li.className = 'program-row';
 
@@ -472,8 +549,145 @@
 
       li.appendChild(info);
       li.appendChild(link);
-      nextProgramsListEl.appendChild(li);
+      containerEl.appendChild(li);
     });
+  }
+
+  function populateMedExtraSelect() {
+    if (medExtraSelect.options.length > 0) return;
+    MED_CLASSES.forEach((cls) => {
+      const opt = document.createElement('option');
+      opt.value = cls.id;
+      opt.textContent = `${cls.title} (${cls.duration} min · ${cls.teacher})`;
+      medExtraSelect.appendChild(opt);
+    });
+  }
+
+  function toggleMedSlotCompletion(slot, cls) {
+    if (state.medCompletedSlots[slot.key]) {
+      delete state.medCompletedSlots[slot.key];
+      saveState();
+      renderMeditation();
+      showToast(`Méditation décochée : ${cls.title}`);
+    } else {
+      state.medCompletedSlots[slot.key] = {
+        completedAt: new Date().toISOString(),
+        classId: cls.id
+      };
+      saveState();
+      renderMeditation();
+      showToast(`Méditation validée : ${cls.title}`);
+    }
+  }
+
+  function toggleMedExtraCompletion(log, cls) {
+    const nextCompleted = log.completed === false;
+    log.completed = nextCompleted;
+    if (nextCompleted) {
+      log.date = new Date().toISOString();
+    }
+    saveState();
+    renderMeditation();
+    showToast(nextCompleted ? `Méditation validée : ${cls.title}` : `Méditation décochée : ${cls.title}`);
+  }
+
+  function renderMeditation() {
+    renderHeaderProgress();
+    populateMedExtraSelect();
+
+    const { totalMed, doneMed } = getMedCoreStats();
+    const { doneMedExtraTotal, getDoneMedExtraForWeek } = getMedExtraStats();
+    const pct = totalMed > 0 ? Math.round((doneMed / totalMed) * 100) : 0;
+
+    const extraSummarySuffix = doneMedExtraTotal > 0 ? ` · +${doneMedExtraTotal} supp.` : '';
+    medSummaryLabel.textContent = `Progression méditation : ${doneMed} sur ${totalMed} séances validées${extraSummarySuffix}`;
+    medSummaryPct.textContent = `${pct} %`;
+    medTrack.setAttribute('aria-valuenow', String(doneMed));
+    medFill.style.width = `${pct}%`;
+
+    medWeekTabsEl.innerHTML = '';
+    MED_WEEKS.forEach((weekObj) => {
+      const isWeekDone = weekObj.slots.every((s) => Boolean(state.medCompletedSlots[s.key]));
+      const isActive = weekObj.week === state.activeMedWeek;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'week-tab';
+      if (isActive) btn.classList.add('is-active');
+      if (isWeekDone) btn.classList.add('is-done');
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      btn.textContent = `S${weekObj.week}`;
+
+      if (isWeekDone) {
+        const dot = document.createElement('span');
+        dot.className = 'week-tab-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        btn.appendChild(dot);
+      }
+
+      btn.addEventListener('click', () => {
+        state.activeMedWeek = weekObj.week;
+        saveState();
+        renderMeditation();
+      });
+
+      medWeekTabsEl.appendChild(btn);
+    });
+
+    const weekObj = MED_WEEKS.find((w) => w.week === state.activeMedWeek) || MED_WEEKS[0];
+    const doneInWeek = weekObj.slots.filter((s) => Boolean(state.medCompletedSlots[s.key])).length;
+    const extraDoneInWeek = getDoneMedExtraForWeek(weekObj.week);
+
+    medWeekTitleEl.textContent = `Semaine ${weekObj.week}`;
+    medWeekMetaEl.textContent = `${weekObj.phase} · ${weekObj.durationRange}`;
+    medWeekCountEl.textContent = `${doneInWeek} / ${weekObj.slots.length} séances${extraDoneInWeek > 0 ? ` · +${extraDoneInWeek} supp.` : ''}`;
+    medWeekTipEl.textContent = weekObj.tip;
+
+    medSessionListEl.innerHTML = '';
+    weekObj.slots.forEach((slot) => {
+      const cls = MED_CLASS_MAP.get(slot.classId);
+      if (!cls) return;
+
+      const isChecked = Boolean(state.medCompletedSlots[slot.key]);
+      medSessionListEl.appendChild(createProgrammeSessionRow({
+        cls,
+        slotLabel: `${slot.label} · ${cls.category}`,
+        isChecked,
+        note: '',
+        onToggle: () => toggleMedSlotCompletion(slot, cls),
+        actions: [createOpenUdayaLink(cls.url)]
+      }));
+    });
+
+    const extraLogsForWeek = state.medExtraLogs.filter((log) => log.week === weekObj.week);
+    extraLogsForWeek.forEach((log) => {
+      const cls = MED_CLASS_MAP.get(log.classId);
+      if (!cls) return;
+
+      const isChecked = log.completed !== false;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'text-action danger-text';
+      removeBtn.textContent = 'Retirer';
+      removeBtn.addEventListener('click', () => {
+        state.medExtraLogs = state.medExtraLogs.filter((item) => item.id !== log.id);
+        saveState();
+        renderMeditation();
+        showToast('Séance supplémentaire retirée.');
+      });
+
+      medSessionListEl.appendChild(createProgrammeSessionRow({
+        cls,
+        slotLabel: `Séance supplémentaire · ${cls.category}`,
+        isChecked,
+        note: '',
+        onToggle: () => toggleMedExtraCompletion(log, cls),
+        actions: [createOpenUdayaLink(cls.url), removeBtn]
+      }));
+    });
+
+    renderProgramList(nextMedProgramsListEl, NEXT_MED_PROGRAMS);
   }
 
   function toggleSlotCompletion(slot, cls) {
@@ -767,39 +981,78 @@
     });
   }
 
-  function buildHistoryEntries() {
+  function buildHistoryEntries(filter) {
     const entries = [];
 
-    // Séances du programme
-    WEEKS.forEach((weekObj) => {
-      weekObj.slots.forEach((slot) => {
-        const record = state.completedSlots[slot.key];
-        if (!record) return;
-        const cls = CLASS_MAP.get(record.classId) || getEffectiveClassForSlot(slot);
+    if (filter === 'all' || filter === 'yoga') {
+      WEEKS.forEach((weekObj) => {
+        weekObj.slots.forEach((slot) => {
+          const record = state.completedSlots[slot.key];
+          if (!record) return;
+          const cls = CLASS_MAP.get(record.classId) || getEffectiveClassForSlot(slot);
+          if (!cls) return;
+          entries.push({
+            type: 'yoga-slot',
+            discipline: 'yoga',
+            isExtra: false,
+            key: slot.key,
+            date: record.completedAt,
+            context: `Yoga · Semaine ${weekObj.week}, ${slot.label}`,
+            cls
+          });
+        });
+      });
+
+      state.freeLogs.forEach((log) => {
+        if (log.completed === false) return;
+        const cls = CLASS_MAP.get(log.classId);
         if (!cls) return;
         entries.push({
-          type: 'slot',
-          key: slot.key,
-          date: record.completedAt,
-          context: `Semaine ${weekObj.week}, ${slot.label}`,
+          type: 'yoga-extra',
+          discipline: 'yoga',
+          isExtra: true,
+          id: log.id,
+          date: log.date,
+          context: log.week ? `Yoga · Semaine ${log.week}, Séance supplémentaire` : 'Yoga · Séance supplémentaire',
           cls
         });
       });
-    });
+    }
 
-    // Séances supplémentaires / libres validées
-    state.freeLogs.forEach((log) => {
-      if (log.completed === false) return;
-      const cls = CLASS_MAP.get(log.classId);
-      if (!cls) return;
-      entries.push({
-        type: 'free',
-        id: log.id,
-        date: log.date,
-        context: log.week ? `Semaine ${log.week}, Séance supplémentaire` : 'Séance supplémentaire',
-        cls
+    if (filter === 'all' || filter === 'meditation') {
+      MED_WEEKS.forEach((weekObj) => {
+        weekObj.slots.forEach((slot) => {
+          const record = state.medCompletedSlots[slot.key];
+          if (!record) return;
+          const cls = MED_CLASS_MAP.get(record.classId);
+          if (!cls) return;
+          entries.push({
+            type: 'med-slot',
+            discipline: 'meditation',
+            isExtra: false,
+            key: slot.key,
+            date: record.completedAt,
+            context: `Méditation · Semaine ${weekObj.week}, ${slot.label}`,
+            cls
+          });
+        });
       });
-    });
+
+      state.medExtraLogs.forEach((log) => {
+        if (log.completed === false) return;
+        const cls = MED_CLASS_MAP.get(log.classId);
+        if (!cls) return;
+        entries.push({
+          type: 'med-extra',
+          discipline: 'meditation',
+          isExtra: true,
+          id: log.id,
+          date: log.date,
+          context: log.week ? `Méditation · Semaine ${log.week}, Séance supplémentaire` : 'Méditation · Séance supplémentaire',
+          cls
+        });
+      });
+    }
 
     entries.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     return entries;
@@ -808,15 +1061,29 @@
   function renderHistory() {
     renderHeaderProgress();
 
-    const entries = buildHistoryEntries();
+    historyFilterBtns.forEach((btn) => {
+      const active = btn.dataset.discipline === historyFilter;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    const entries = buildHistoryEntries(historyFilter);
     const totalMinutes = entries.reduce((sum, item) => sum + (item.cls.duration || 0), 0);
+    const extraCount = entries.filter((item) => item.isExtra).length;
     const { weeksDone } = getCoreStats();
-    const { doneExtraTotal } = getExtraStats();
+    const { medWeeksDone } = getMedCoreStats();
 
     statTotalSessionsEl.textContent = String(entries.length);
-    statExtraSessionsEl.textContent = String(doneExtraTotal);
+    statExtraSessionsEl.textContent = String(extraCount);
     statTotalMinutesEl.textContent = `${totalMinutes} min`;
-    statWeeksDoneEl.textContent = `${weeksDone} / 8`;
+
+    if (historyFilter === 'yoga') {
+      statWeeksDoneEl.textContent = `${weeksDone} / 8`;
+    } else if (historyFilter === 'meditation') {
+      statWeeksDoneEl.textContent = `${medWeeksDone} / 4`;
+    } else {
+      statWeeksDoneEl.textContent = `${weeksDone}/8 yoga · ${medWeeksDone}/4 médit.`;
+    }
 
     historyListEl.innerHTML = '';
     if (entries.length === 0) {
@@ -855,10 +1122,14 @@
       removeBtn.className = 'text-action danger-text';
       removeBtn.textContent = 'Retirer';
       removeBtn.addEventListener('click', () => {
-        if (entry.type === 'slot') {
+        if (entry.type === 'yoga-slot') {
           delete state.completedSlots[entry.key];
-        } else {
+        } else if (entry.type === 'yoga-extra') {
           state.freeLogs = state.freeLogs.filter((l) => l.id !== entry.id);
+        } else if (entry.type === 'med-slot') {
+          delete state.medCompletedSlots[entry.key];
+        } else if (entry.type === 'med-extra') {
+          state.medExtraLogs = state.medExtraLogs.filter((l) => l.id !== entry.id);
         }
         saveState();
         renderHistory();
@@ -888,6 +1159,30 @@
 
   addExtraWeekBtn.addEventListener('click', () => {
     startAddExtraForWeek(state.activeWeek || 1);
+  });
+
+  medAddExtraBtn.addEventListener('click', () => {
+    const classId = medExtraSelect.value;
+    const cls = MED_CLASS_MAP.get(classId);
+    if (!cls) return;
+    const weekNum = state.activeMedWeek || 1;
+    state.medExtraLogs.push({
+      id: `med-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      date: new Date().toISOString(),
+      classId,
+      week: weekNum,
+      completed: true
+    });
+    saveState();
+    renderMeditation();
+    showToast(`Méditation ajoutée à la semaine ${weekNum} : ${cls.title}`);
+  });
+
+  historyFilterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      historyFilter = btn.dataset.discipline || 'all';
+      renderHistory();
+    });
   });
 
   historyAddExtraBtn.addEventListener('click', () => {
@@ -951,10 +1246,15 @@
         state = {
           completedSlots: parsed.completedSlots || {},
           replacedSlots: parsed.replacedSlots && typeof parsed.replacedSlots === 'object' ? parsed.replacedSlots : {},
-          freeLogs: normalizeFreeLogs(parsed.freeLogs),
+          freeLogs: normalizeFreeLogs(parsed.freeLogs, 8),
           activeWeek: typeof parsed.activeWeek === 'number' && parsed.activeWeek >= 1 && parsed.activeWeek <= 8
             ? parsed.activeWeek
-            : detectFirstIncompleteWeek(parsed)
+            : detectFirstIncompleteWeek(parsed),
+          medCompletedSlots: parsed.medCompletedSlots && typeof parsed.medCompletedSlots === 'object' ? parsed.medCompletedSlots : {},
+          medExtraLogs: normalizeFreeLogs(parsed.medExtraLogs, 4),
+          activeMedWeek: typeof parsed.activeMedWeek === 'number' && parsed.activeMedWeek >= 1 && parsed.activeMedWeek <= 4
+            ? parsed.activeMedWeek
+            : detectFirstIncompleteMedWeek(parsed)
         };
         selectedTargetWeek = String(state.activeWeek || 1);
         saveState();
@@ -970,10 +1270,11 @@
   });
 
   resetBtn.addEventListener('click', () => {
-    const ok = window.confirm('Réinitialiser toutes les séances cochées, remplacements et l’historique ?');
+    const ok = window.confirm('Réinitialiser toutes les séances cochées (yoga et méditation), remplacements et l’historique ?');
     if (!ok) return;
     state = getDefaultState();
     state.activeWeek = 1;
+    state.activeMedWeek = 1;
     selectedTargetWeek = '1';
     saveState();
     renderHistory();

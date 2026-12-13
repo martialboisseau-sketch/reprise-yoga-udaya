@@ -15,13 +15,14 @@
       <a href="#programme" class="brand" id="brand-home">Reprise Yoga</a>
 
       <nav class="segmented-nav" aria-label="Navigation principale">
-        <button type="button" class="seg-btn is-active" data-view="programme" aria-pressed="true">Programme</button>
+        <button type="button" class="seg-btn is-active" data-view="programme" aria-pressed="true">Yoga</button>
+        <button type="button" class="seg-btn" data-view="meditation" aria-pressed="false">Méditation</button>
         <button type="button" class="seg-btn" data-view="aujourdhui" aria-pressed="false">Séance du jour</button>
         <button type="button" class="seg-btn" data-view="historique" aria-pressed="false">Historique</button>
       </nav>
 
       <div class="header-progress" id="header-progress" aria-live="polite">
-        <span id="header-progress-text">0 / 24 séances</span>
+        <span id="header-progress-text">0 / 24 yoga</span>
       </div>
     </div>
   </header>
@@ -79,6 +80,63 @@
         <h2 id="heading-next">Et après la semaine 8</h2>
         <p class="section-intro">Trois programmes complets du catalogue Udaya pour prolonger la progression.</p>
         <ul class="program-list" id="next-programs-list"></ul>
+      </section>
+    </section>
+
+    <!-- VUE 2 : MÉDITATION -->
+    <section id="view-meditation" class="view-section" aria-labelledby="heading-meditation" hidden>
+      <div class="page-head">
+        <h1 id="heading-meditation">Programme de méditation sur 4 semaines</h1>
+        <p class="page-subtitle">Cinq séances courtes par semaine, de 5 à 20 minutes, avec un suivi totalement indépendant de ta progression yoga.</p>
+      </div>
+
+      <div class="progress-panel" aria-label="Progression méditation">
+        <div class="progress-meta">
+          <span id="med-summary-label">Progression méditation : 0 sur 20 séances validées</span>
+          <span id="med-summary-pct" class="tabular">0 %</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0" id="med-track">
+          <div class="progress-fill" id="med-fill"></div>
+        </div>
+      </div>
+
+      <div class="week-selector-wrap">
+        <div class="week-tabs week-tabs--4" id="med-week-tabs" role="tablist" aria-label="Semaines de méditation"></div>
+      </div>
+
+      <article class="week-panel" id="med-week-panel" aria-live="polite">
+        <div class="week-header">
+          <div>
+            <h2 id="med-week-title">Semaine 1</h2>
+            <p class="week-meta" id="med-week-meta"></p>
+          </div>
+          <p class="week-count tabular" id="med-week-count"></p>
+        </div>
+
+        <p class="week-tip" id="med-week-tip"></p>
+
+        <ul class="session-list" id="med-session-list"></ul>
+
+        <div class="week-panel-footer week-panel-footer--med">
+          <label class="sr-only" for="med-extra-select">Choisir une séance de méditation supplémentaire</label>
+          <select id="med-extra-select" class="select-input med-extra-select"></select>
+          <button type="button" class="btn-secondary" id="med-add-extra-btn">Ajouter en plus</button>
+        </div>
+      </article>
+
+      <section class="guidance-section" aria-labelledby="heading-med-guidance">
+        <h2 id="heading-med-guidance">Repères de pratique</h2>
+        <ul class="plain-list">
+          <li><strong>Régularité avant durée :</strong> cinq minutes calmes valent mieux qu’une séance forcée de vingt minutes.</li>
+          <li><strong>Posture confortable :</strong> assis sur une chaise, sur un coussin dos au mur, ou allongé pour le Yoga Nidra les soirs de fatigue.</li>
+          <li><strong>Indépendance complète :</strong> tu peux avancer sur la méditation même les semaines où le tapis de yoga reste roulé.</li>
+        </ul>
+      </section>
+
+      <section class="next-programs-section" aria-labelledby="heading-med-next">
+        <h2 id="heading-med-next">Pour aller plus loin sur Udaya</h2>
+        <p class="section-intro">Deux parcours structurés du catalogue Udaya intégrant méditation et pranayama.</p>
+        <ul class="program-list" id="next-med-programs-list"></ul>
       </section>
     </section>
 
@@ -148,11 +206,19 @@
       <ul class="session-list" id="recommendations-list"></ul>
     </section>
 
-    <!-- VUE 3 : HISTORIQUE -->
+    <!-- VUE 4 : HISTORIQUE -->
     <section id="view-historique" class="view-section" aria-labelledby="heading-history" hidden>
       <div class="page-head">
         <h1 id="heading-history">Historique et suivi personnel</h1>
-        <p class="page-subtitle">Vue d’ensemble de tes séances cochées dans le programme ou ajoutées depuis l’onglet Séance du jour.</p>
+        <p class="page-subtitle">Vue d’ensemble de tes séances de yoga et de méditation cochées ou ajoutées en supplément.</p>
+      </div>
+
+      <div class="history-filter-wrap">
+        <div class="segmented-control history-filter-control" role="group" aria-label="Filtrer par discipline" id="history-filter-control">
+          <button type="button" class="seg-option is-active" data-discipline="all" aria-pressed="true">Tout</button>
+          <button type="button" class="seg-option" data-discipline="yoga" aria-pressed="false">Yoga</button>
+          <button type="button" class="seg-option" data-discipline="meditation" aria-pressed="false">Méditation</button>
+        </div>
       </div>
 
       <div class="stats-strip" id="stats-strip">

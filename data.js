@@ -792,3 +792,349 @@ window.NEXT_PROGRAMS = [
     description: 'Progression structurée en 4 paliers vers les équilibres sur les bras, inversions et extensions arrière.'
   }
 ];
+
+// ==========================================
+// MÉDITATION & PRANAYAMA (24 cours vérifiés)
+// ==========================================
+window.MEDITATION_CLASSES = [
+  {
+    id: 'sama-vritti',
+    title: 'Sama Vritti',
+    url: 'https://udaya.com/programs-classes/sama-vritti/',
+    teacher: 'Tony G',
+    duration: 5,
+    level: 1,
+    style: 'Pranayama',
+    category: 'Pranayama',
+    description: 'Respiration égale 1:1 (inspiration et expiration sur 4 temps) pour apaiser rapidement le système nerveux.'
+  },
+  {
+    id: 'ujjayi-breath',
+    title: 'Ujjayi Breath',
+    url: 'https://udaya.com/programs-classes/ujjayi-breath/',
+    teacher: 'Tony G',
+    duration: 5,
+    level: 1,
+    style: 'Pranayama',
+    category: 'Pranayama',
+    description: 'Apprentissage de la respiration océanique avec légère constriction de la gorge pour ancrer la concentration.'
+  },
+  {
+    id: '5-minute',
+    title: '5 Minute',
+    url: 'https://udaya.com/programs-classes/5-minute/',
+    teacher: 'Tony G',
+    duration: 5,
+    level: 1,
+    style: 'Meditation',
+    category: 'Méditation guidée',
+    description: 'Repères simples sur l’assise suivis d’une méditation silencieuse de cinq minutes pour installer l’habitude.'
+  },
+  {
+    id: 'kirtan-meditation',
+    title: 'Kirtan Meditation',
+    url: 'https://udaya.com/classes/kirtan-meditation/',
+    teacher: 'Andres Salcedo',
+    duration: 5,
+    level: 1,
+    style: 'Bhakti, Meditation',
+    category: 'Méditation guidée',
+    description: 'Méditation vocale en appel et réponse pour relâcher les tensions émotionnelles par la vibration.'
+  },
+  {
+    id: 'pranayama-krishna',
+    title: 'Pranayama ~ Krishna',
+    url: 'https://udaya.com/programs-classes/pranayama-krishna/',
+    teacher: 'Sianna Sherman',
+    duration: 5,
+    level: 2,
+    style: 'Pranayama, Rasa Yoga',
+    category: 'Pranayama',
+    description: 'Version courte de respiration alternée (Nadi Shodhana) pour purifier et équilibrer le souffle.'
+  },
+  {
+    id: 'traveling-meditation',
+    title: 'Traveling Meditation',
+    url: 'https://udaya.com/classes/traveling-meditation/',
+    teacher: 'Rudy Mettia',
+    duration: 5,
+    level: 2,
+    style: 'Meditation',
+    category: 'Pleine conscience',
+    description: 'Méditation courte pensée pour les esprits agités, observant les déplacements de l’attention sans lutte.'
+  },
+  {
+    id: 'counting-meditation',
+    title: 'Counting Meditation',
+    url: 'https://udaya.com/classes/counting-meditation/',
+    teacher: 'Rudy Mettia',
+    duration: 5,
+    level: 4,
+    style: 'Meditation',
+    category: 'Pleine conscience',
+    description: 'Technique de comptage progressif pour stabiliser et calmer progressivement le mental.'
+  },
+  {
+    id: 'dirga-the-three-part-breath',
+    title: 'Dirga: The Three-part Breath',
+    url: 'https://udaya.com/programs-classes/dirga-the-three-part-breath/',
+    teacher: 'Annie Carpenter',
+    duration: 10,
+    level: 1,
+    style: 'Pranayama',
+    category: 'Pranayama',
+    description: 'Respiration complète en trois étages (ventre, côtes, clavicules) pour allonger le souffle et observer en calme.'
+  },
+  {
+    id: 'meditation-introduction',
+    title: 'Meditation Introduction',
+    url: 'https://udaya.com/classes/meditation-introduction/',
+    teacher: 'Brett Moran',
+    duration: 10,
+    level: 1,
+    style: 'Meditation',
+    category: 'Pleine conscience',
+    description: 'Introduction pratique à la pleine conscience pour repérer et désamorcer les boucles de pensées automatiques.'
+  },
+  {
+    id: '10-minute',
+    title: '10 Minute',
+    url: 'https://udaya.com/programs-classes/10-minute/',
+    teacher: 'Tony G',
+    duration: 10,
+    level: 1,
+    style: 'Meditation',
+    category: 'Méditation guidée',
+    description: 'Assise de dix minutes conçue pour consolider la posture et l’endurance attentionnelle.'
+  },
+  {
+    id: 'meditation-for-mental-clarity',
+    title: 'Meditation for Mental Clarity',
+    url: 'https://udaya.com/programs-classes/meditation-for-mental-clarity/',
+    teacher: 'Koya Webb',
+    duration: 10,
+    level: 3,
+    style: 'Meditation',
+    category: 'Méditation guidée',
+    description: 'Méditation guidée par visualisation et ancrage sur le souffle pour dissiper la fatigue mentale.'
+  },
+  {
+    id: 'beach-meditation',
+    title: 'Beach Meditation',
+    url: 'https://udaya.com/classes/beach-meditation/',
+    teacher: 'Koya Webb',
+    duration: 15,
+    level: 1,
+    style: 'Meditation',
+    category: 'Méditation guidée',
+    description: 'Visualisation apaisante en bord de mer pour relâcher le stress après une journée chargée.'
+  },
+  {
+    id: 'sit-meditation-on-acceptance',
+    title: 'Sit: Meditation on Acceptance',
+    url: 'https://udaya.com/programs-classes/sit-meditation-on-acceptance/',
+    teacher: 'Annie Carpenter',
+    duration: 15,
+    level: 1,
+    style: 'Meditation',
+    category: 'Pleine conscience',
+    description: 'Assise silencieuse guidée pour accueillir pensées et émotions telles qu’elles apparaissent et passent.'
+  },
+  {
+    id: 'nadi-shodana-alternate-nostril-breathing',
+    title: 'Alternate Nostril Breathing',
+    url: 'https://udaya.com/programs-classes/nadi-shodana-alternate-nostril-breathing/',
+    teacher: 'Annie Carpenter',
+    duration: 15,
+    level: 1,
+    style: 'Pranayama',
+    category: 'Pranayama',
+    description: 'Respiration alternée complète (Nadi Shodhana) avec transitions posées pour rééquilibrer le système nerveux.'
+  },
+  {
+    id: 'viloma-2-exhale-pausing',
+    title: 'Viloma 2: Exhale Pausing',
+    url: 'https://udaya.com/programs-classes/viloma-2-exhale-pausing/',
+    teacher: 'Annie Carpenter',
+    duration: 15,
+    level: 1,
+    style: 'Pranayama',
+    category: 'Pranayama',
+    description: 'Expirations fractionnées sans forcer pour intérioriser l’attention et induire un calme profond.'
+  },
+  {
+    id: 'yoga-nidra-deep-relaxation',
+    title: 'Yoga Nidra: Deep Relaxation',
+    url: 'https://udaya.com/programs-classes/yoga-nidra-deep-relaxation/',
+    teacher: 'Annie Carpenter',
+    duration: 15,
+    level: 1,
+    style: 'SmartFlow',
+    category: 'Yoga Nidra',
+    description: 'Relaxation allongée soutenue par accessoires, idéale les soirs de fatigue physique ou émotionnelle.'
+  },
+  {
+    id: 'meditation-for-beginners',
+    title: 'Meditation for Beginners',
+    url: 'https://udaya.com/classes/meditation-for-beginners/',
+    teacher: 'Vytas Baskauskas',
+    duration: 20,
+    level: 1,
+    style: 'Meditation',
+    category: 'Pleine conscience',
+    description: 'Pratique simple et rigoureuse de vingt minutes pour apprivoiser l’immobilité et discipliner l’attention.'
+  },
+  {
+    id: 'breathing-abcs-meditation',
+    title: 'Breathing ABC’s Meditation',
+    url: 'https://udaya.com/classes/breathing-abcs-meditation/',
+    teacher: 'Andrea Marcum',
+    duration: 20,
+    level: 1,
+    style: 'Meditation',
+    category: 'Méditation guidée',
+    description: 'Méditation sur le souffle autour de la présence, de la bienveillance et du calme intérieur.'
+  },
+  {
+    id: 'metta-meditation',
+    title: 'Metta Meditation',
+    url: 'https://udaya.com/classes/metta-meditation/',
+    teacher: 'Andrea Marcum',
+    duration: 20,
+    level: 1,
+    style: 'Meditation',
+    category: 'Méditation guidée',
+    description: 'Pratique de bienveillance (Metta) envers soi-même et les autres pour apaiser la charge relationnelle.'
+  },
+  {
+    id: 'simple-mindfulness-meditation',
+    title: 'SImple Mindfulness Meditation',
+    url: 'https://udaya.com/classes/simple-mindfulness-meditation/',
+    teacher: 'Vytas Baskauskas',
+    duration: 20,
+    level: 3,
+    style: 'Meditation',
+    category: 'Pleine conscience',
+    description: 'Méditation de pleine conscience épurée et profonde guidée par Vytas Baskauskas.'
+  },
+  {
+    id: 'mindfulness-meditation',
+    title: 'Mindfulness Meditation',
+    url: 'https://udaya.com/classes/mindfulness-meditation/',
+    teacher: 'Michelle Goldstein',
+    duration: 20,
+    level: 4,
+    style: 'Meditation',
+    category: 'Pleine conscience',
+    description: 'Assise de vingt minutes dédiée à l’entraînement méthodique de l’esprit dans la tradition yogique.'
+  },
+  {
+    id: 'yoga-nidra',
+    title: 'Yoga Nidra',
+    url: 'https://udaya.com/programs-classes/yoga-nidra/',
+    teacher: 'Marisa Weppner',
+    duration: 25,
+    level: 1,
+    style: 'Meditation',
+    category: 'Yoga Nidra',
+    description: 'Sommeil yogique guidé pour une récupération nerveuse profonde, seul ou après une séance.'
+  },
+  {
+    id: 'yoga-for-sleep',
+    title: 'Yoga for Sleep',
+    url: 'https://udaya.com/classes/yoga-for-sleep/',
+    teacher: 'Dan Ward',
+    duration: 30,
+    level: 1,
+    style: 'Meditation',
+    category: 'Yoga Nidra',
+    description: 'Scan corporel Yoga Nidra de trente minutes conçu pour décrocher avant l’endormissement.'
+  },
+  {
+    id: 'awareness-is-meditating-you',
+    title: 'Awareness is Meditating You',
+    url: 'https://udaya.com/classes/awareness-is-meditating-you/',
+    teacher: 'Tatiana Urquiza',
+    duration: 30,
+    level: 2,
+    style: 'Meditation',
+    category: 'Pleine conscience',
+    description: 'Session de trente minutes orientée Vipassana et pleine conscience ouverte.'
+  }
+];
+
+window.MEDITATION_WEEKS = [
+  {
+    week: 1,
+    phase: 'Semaine 1 : Ancrage et respiration',
+    durationRange: '5 à 10 min',
+    tip: 'L’objectif de cette première semaine est uniquement de t’asseoir cinq jours sur sept sans chercher la performance mentale.',
+    slots: [
+      { key: 'med-w1-d1', label: 'Jour 1', classId: 'sama-vritti' },
+      { key: 'med-w1-d2', label: 'Jour 2', classId: '5-minute' },
+      { key: 'med-w1-d3', label: 'Jour 3', classId: 'ujjayi-breath' },
+      { key: 'med-w1-d4', label: 'Jour 4', classId: 'traveling-meditation' },
+      { key: 'med-w1-d5', label: 'Jour 5', classId: 'dirga-the-three-part-breath' }
+    ]
+  },
+  {
+    week: 2,
+    phase: 'Semaine 2 : Clarté mentale et régularité',
+    durationRange: '5 à 15 min',
+    tip: 'On reste sur des formats courts (5 à 10 min) avec une première pause Yoga Nidra de 15 minutes en fin de semaine.',
+    slots: [
+      { key: 'med-w2-d1', label: 'Jour 1', classId: 'meditation-introduction' },
+      { key: 'med-w2-d2', label: 'Jour 2', classId: 'pranayama-krishna' },
+      { key: 'med-w2-d3', label: 'Jour 3', classId: '10-minute' },
+      { key: 'med-w2-d4', label: 'Jour 4', classId: 'counting-meditation' },
+      { key: 'med-w2-d5', label: 'Jour 5', classId: 'yoga-nidra-deep-relaxation' }
+    ]
+  },
+  {
+    week: 3,
+    phase: 'Semaine 3 : Respiration profonde et présence',
+    durationRange: '10 à 15 min',
+    tip: 'Transition vers 15 minutes par jour en alternant pranayama d’équilibrage (Nadi Shodhana, Viloma 2) et pleine conscience.',
+    slots: [
+      { key: 'med-w3-d1', label: 'Jour 1', classId: 'meditation-for-mental-clarity' },
+      { key: 'med-w3-d2', label: 'Jour 2', classId: 'nadi-shodana-alternate-nostril-breathing' },
+      { key: 'med-w3-d3', label: 'Jour 3', classId: 'sit-meditation-on-acceptance' },
+      { key: 'med-w3-d4', label: 'Jour 4', classId: 'viloma-2-exhale-pausing' },
+      { key: 'med-w3-d5', label: 'Jour 5', classId: 'beach-meditation' }
+    ]
+  },
+  {
+    week: 4,
+    phase: 'Semaine 4 : Assise de 20 minutes',
+    durationRange: '20 min',
+    tip: 'Consolidation à vingt minutes par séance. Si une journée est trop chargée, remplace librement par une séance courte de la semaine 1 ou 2.',
+    slots: [
+      { key: 'med-w4-d1', label: 'Jour 1', classId: 'meditation-for-beginners' },
+      { key: 'med-w4-d2', label: 'Jour 2', classId: 'breathing-abcs-meditation' },
+      { key: 'med-w4-d3', label: 'Jour 3', classId: 'simple-mindfulness-meditation' },
+      { key: 'med-w4-d4', label: 'Jour 4', classId: 'metta-meditation' },
+      { key: 'med-w4-d5', label: 'Jour 5', classId: 'mindfulness-meditation' }
+    ]
+  }
+];
+
+window.NEXT_MEDITATION_PROGRAMS = [
+  {
+    title: 'Active Consciousness Meditation',
+    url: 'https://udaya.com/programs/active-consciousness-meditation/',
+    teacher: 'Punnu Singh Wasu',
+    level: 'Tous niveaux (Levels 1 à 4)',
+    style: 'Bhakti, Meditation',
+    duration: '12 cours (7 × 10 min, 2 × 30 min, 3 × 60 min + livret 50 pages)',
+    description: 'Parcours complet mêlant pranayama, kriyas, chant de mantras et méditation guidée progressive.'
+  },
+  {
+    title: 'SmartFLOW Yoga',
+    url: 'https://udaya.com/programs/smartflow-yoga/',
+    teacher: 'Annie Carpenter',
+    level: 'Tous niveaux (Levels 1 à 4)',
+    style: 'Pranayama, SmartFlow',
+    duration: '19 cours dont 5 pranayamas, 1 Yoga Nidra et 1 méditation guidée',
+    description: 'Collection complète d’Annie Carpenter intégrant un bloc solide de respiration et relaxation profonde.'
+  }
+];
